@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misión SCM: Desactivación</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --danger: #ff3e3e;
+            --warning: #ffae00;
+            --safe: #00ff88;
+            --dark-metal: #1a1a1a;
+            --screen-bg: #0f1510;
+            --wire-blue: #3498db;
+            --wire-red: #e74c3c;
+            --wire-green: #2ecc71;
+            --wire-yellow: #f1c40f;
+        }
+
+        * { box-sizing: border-box; user-select: none; }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            background-color: #000;
+            background-image: 
+                repeating-linear-gradient(45deg, #111 0, #111 10px, #0a0a0a 10px, #0a0a0a 20px);
+            font-family: 'Roboto Mono', monospace;
+            color: #ddd;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* La Bomba (Contenedor) */
+        .bomb-case {
+            width: 900px;
+            height: 600px;
+            background: #222;
+            border-radius: 15px;
+            box-shadow: 
+                inset 0 0 50px rgba(0,0,0,0.8),
+                0 20px 50px rgba(0,0,0,0.8);
+            border: 4px solid #444;
+            position: relative;
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            grid-template-rows: auto 1fr;
+            padding: 30px;
+            gap: 20px;
+        }
+
+        /* Decoración Tornillos */
+        .screw { position: absolute; width: 15px; height: 15px; background: #555; border-radius: 50%; box-shadow: inset 1px 1px 2px rgba(255,255,255,0.2), inset -1px -1px 2px rgba(0,0,0,0.8); }
+        .tl { top: 10px; left: 10px; } .tr { top: 10px; right: 10px; }
+        .bl { bottom: 10px; left: 10px; } .br { bottom: 10px; right: 10px; }
+
+        /* Pantalla LCD (Preguntas) */
+        .lcd-screen {
+            grid-column: 1 / 2;
+            grid-row: 2 / 3;
+            background-color: var(--screen-bg);
+            border: 10px solid #333;
+            border-radius: 5px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+            padding: 20px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        /* Efecto Scanline */
+        .lcd-screen::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 2;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            color: var(--safe);
+            text-shadow: 0 0 5px var(--safe);
+            margin-bottom: 30px;
+            line-height: 1.5;
+            z-index: 3;
+        }
+
+        .options-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            z-index: 3;
+        }
+
+        .wire-btn {
+            background: none;
+            border: none;
+            position: relative;
+            height: 60px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            padding-left: 60px;
+            color: #fff;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.9rem;
+            text-align: left;
+            transition: 0.2s;
+        }
+
+        .wire-btn:hover { opacity: 0.8; }
+        
+        /* Cables Visuales */
+        .cable-graphic {
+            position: absolute;
+            left: 0;
+            width: 50px;
+            height: 10px;
+            border-radius: 5px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+        }
+        
+        .wire-btn::before { /* Conector Izq */
+            content: ''; position: absolute; left: -5px; width: 10px; height: 20px; background: #888; border-radius: 2px;
+        }
+        .wire-btn::after { /* Corte (Animación) */
+            content: '✂️'; position: absolute; left: 20px; font-size: 20px; opacity: 0; transition: 0.2s;
+        }
+        .wire-btn:hover::after { opacity: 1; left: 15px; }
+
+        /* Temporizador (Segmentos LED) */
+        .timer-panel {
+            grid-column: 2 / 3;
+            grid-row: 1 / 2;
+            background: #111;
+            border: 4px solid #333;
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.2);
+        }
+
+        #countdown {
+            font-family: 'Black Ops One', cursive;
+            font-size: 4rem;
+            color: var(--danger);
+            text-shadow: 0 0 15px var(--danger);
+            letter-spacing: 5px;
+        }
+
+        /* Panel de Control Lateral */
+        .control-panel {
+            grid-column: 2 / 3;
+            grid-row: 2 / 3;
+            background: #2a2a2a;
+            border-radius: 5px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            border: 1px solid #444;
+        }
+
+        .status-led {
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            background: #330000;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5);
+            margin-right: 10px;
+            transition: 0.3s;
+        }
+        .status-row { display: flex; align-items: center; font-size: 0.8rem; color: #888; }
+        
+        .led-active { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+        .led-safe { background: var(--safe); box-shadow: 0 0 10px var(--safe); }
+
+        .progress-section {
+            margin-top: auto;
+        }
+        .progress-track {
+            width: 100%; height: 10px; background: #111; border-radius: 5px; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; width: 0%; background: var(--warning); transition: width 0.3s;
+        }
+
+        /* Header */
+        .header-title {
+            grid-column: 1 / 2;
+            grid-row: 1 / 2;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        h1 { margin: 0; font-size: 1.5rem; color: #aaa; text-transform: uppercase; }
+        .badge { background: #333; padding: 5px 10px; border-radius: 3px; font-size: 0.8rem; border: 1px solid #555; }
+
+        /* Modales */
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            display: none; /* Oculto por defecto */
+        }
+        .overlay.active { display: flex; }
+
+        .boom-text {
+            font-family: 'Black Ops One', cursive;
+            font-size: 8rem;
+            color: var(--danger);
+            text-shadow: 0 0 20px var(--danger);
+            animation: shake 0.5s infinite;
+        }
+
+        .win-text {
+            font-family: 'Black Ops One', cursive;
+            font-size: 5rem;
+            color: var(--safe);
+            text-shadow: 0 0 20px var(--safe);
+        }
+
+        .btn-start {
+            background: var(--warning);
+            color: black;
+            border: none;
+            padding: 15px 40px;
+            font-family: 'Black Ops One';
+            font-size: 1.5rem;
+            cursor: pointer;
+            clip-path: polygon(10% 0, 100% 0, 100% 80%, 90% 100%, 0 100%, 0 20%);
+            transition: 0.2s;
+        }
+        .btn-start:hover { transform: scale(1.05); background: #ffcc00; }
+
+        @keyframes shake { 0% { transform: translate(1px, 1px) rotate(0deg); } 10% { transform: translate(-1px, -2px) rotate(-1deg); } 20% { transform: translate(-3px, 0px) rotate(1deg); } 30% { transform: translate(3px, 2px) rotate(0deg); } 40% { transform: translate(1px, -1px) rotate(1deg); } 50% { transform: translate(-1px, 2px) rotate(-1deg); } 60% { transform: translate(-3px, 1px) rotate(0deg); } 70% { transform: translate(3px, 1px) rotate(-1deg); } 80% { transform: translate(-1px, -1px) rotate(1deg); } 90% { transform: translate(1px, 2px) rotate(0deg); } 100% { transform: translate(1px, -2px) rotate(-1deg); } }
+
+        /* Feedback visual en pantalla */
+        .flash-red { animation: flashRed 0.5s; }
+        .flash-green { animation: flashGreen 0.5s; }
+        @keyframes flashRed { 0% { background-color: var(--danger); } 100% { background-color: var(--screen-bg); } }
+        @keyframes flashGreen { 0% { background-color: var(--safe); } 100% { background-color: var(--screen-bg); } }
+
+    </style>
+</head>
+<body>
+
+<div class="bomb-case">
+    <div class="screw tl"></div><div class="screw tr"></div>
+    <div class="screw bl"></div><div class="screw br"></div>
+
+    <!-- Título -->
+    <div class="header-title">
+        <div style="width: 50px; height: 50px; background: #222; border-radius: 50%; border: 2px solid #444; display: grid; place-items: center;">
+            <i class="fa-solid fa-radiation" style="color: var(--warning); font-size: 1.5rem;"></i>
+        </div>
+        <div>
+            <h1>Protocolo SCM</h1>
+            <span class="badge">NIVEL: EXPERTO</span>
+        </div>
+    </div>
+
+    <!-- Temporizador -->
+    <div class="timer-panel">
+        <div id="countdown">02:00</div>
+    </div>
+
+    <!-- Pantalla de Preguntas -->
+    <div class="lcd-screen" id="screen">
+        <div id="question-area" style="display:none;">
+            <div class="question-text" id="question-text">Inicializando sistema...</div>
+            <div class="options-container" id="options-container">
+                <!-- Botones inyectados por JS -->
+            </div>
+        </div>
+        <div id="start-message" style="text-align: center;">
+            <p style="color: var(--safe); font-size: 1.2rem; margin-bottom: 20px;">SISTEMA INESTABLE DETECTADO</p>
+            <p style="font-size: 0.9rem; color: #888; margin-bottom: 30px;">Responde 20 preguntas para evitar la saturación del núcleo SCM. Corta el cable correcto.</p>
+            <button class="btn-start" onclick="initGame()">INICIAR PROTOCOLO</button>
+        </div>
+    </div>
+
+    <!-- Panel Lateral -->
+    <div class="control-panel">
+        <div class="status-row">
+            <div class="status-led" id="led-power"></div> POWER
+        </div>
+        <div class="status-row">
+            <div class="status-led" id="led-data"></div> DATA LINK
+        </div>
+        <div class="status-row">
+            <div class="status-led" id="led-error"></div> ERROR
+        </div>
+        
+        <div class="progress-section">
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 5px;">
+                <span>ESTABILIDAD</span>
+                <span id="progress-text">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="progress-bar"></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- Pantallas Finales -->
+<div class="overlay" id="game-over">
+    <div class="boom-text">BOOM</div>
+    <p style="font-size: 1.5rem; color: #fff; margin-top: 20px;">El enlace ha colapsado.</p>
+    <button class="btn-start" style="margin-top: 30px; background: var(--danger); color: white;" onclick="location.reload()">REINTENTAR</button>
+</div>
+
+<div class="overlay" id="game-win">
+    <div class="win-text">DESACTIVADA</div>
+    <p style="font-size: 1.5rem; color: #fff; margin-top: 20px;">Sistema SCM Estabilizado con Éxito.</p>
+    <button class="btn-start" style="margin-top: 30px; background: var(--safe); color: black;" onclick="location.reload()">NUEVA MISIÓN</button>
+</div>
+
+<script>
+    // --- CONFIGURACIÓN ---
+    const TIME_PER_QUESTION = 120; // 2 minutos en segundos (Total acumulativo o por pregunta, aquí es por pregunta según pedido)
+    // Nota: Para hacerlo "Bomba", usaré un tiempo total para todo el juego o reinicio por pregunta.
+    // El prompt dice "2 minutos por pregunta". Eso es mucho tiempo. Haré 2 min por pregunta pero con cuenta regresiva visual.
+    
+    // 20 PREGUNTAS TÉCNICAS SCM (Capítulo 4)
+    const questions = [
+        { q: "¿Qué significa SCM en comunicaciones ópticas?", a: ["Subcarrier Multiplexing", "Synchronous Carrier Mode", "Single Core Multimode", "Serial Cable Management"], correct: 0 },
+        { q: "A diferencia de TDM, SCM es una técnica de multiplexación en el dominio de la...", a: ["Frecuencia", "Tiempo", "Fase", "Espacio"], correct: 0 },
+        { q: "¿Qué tipo de señal modula la intensidad del láser en SCM?", a: ["Analógica Combinada", "Digital Binaria", "Pulsos PWM", "Código Morse"], correct: 0 },
+        { q: "¿Cuál es la principal aplicación comercial de SCM?", a: ["Redes HFC (CATV)", "Redes Submarinas", "Enlaces Satelitales Digitales", "LAN Corporativa"], correct: 0 },
+        { q: "Fenómeno no lineal crítico generado por la suma/resta de frecuencias:", a: ["Intermodulación", "Dispersión Modal", "Atenuación Rayleigh", "Efecto Doppler"], correct: 0 },
+        { q: "¿Qué significa CSO en distorsión SCM?", a: ["Composite Second Order", "Carrier Signal Output", "Central System Operation", "Cable Standard Organization"], correct: 0 },
+        { q: "¿Qué significa CTB?", a: ["Composite Triple Beat", "Carrier Time Base", "Central Transmission Block", "Cable Test Board"], correct: 0 },
+        { q: "El CTB es crítico porque las frecuencias de distorsión caen en...", a: ["El centro de los canales", "Los bordes de la banda", "Fuera del espectro", "La frecuencia de red"], correct: 0 },
+        { q: "Fenómeno donde la frecuencia del láser cambia con la intensidad (AM -> FM):", a: ["Chirp", "Jitter", "Skew", "Wander"], correct: 0 },
+        { q: "¿Qué efecto tiene el Chirp combinado con la dispersión de la fibra?", a: ["Distorsión Armónica", "Aumento de Potencia", "Mejora del SNR", "Reducción de Ruido"], correct: 0 },
+        { q: "Para reducir el Chirp en enlaces largos SCM, se recomienda usar modulación...", a: ["Externa", "Directa", "De Fase", "De Amplitud"], correct: 0 },
+        { q: "El rango de potencia entre el piso de ruido y el límite de distorsión se llama:", a: ["Margen Dinámico", "Ancho de Banda", "Ganancia", "Sensibilidad"], correct: 0 },
+        { q: "¿Qué ocurre si el índice de modulación (m) es demasiado alto?", a: ["Clipping (Recorte)", "Ruido Térmico", "Atenuación", "Dispersión"], correct: 0 },
+        { q: "Parámetro clave que mide la calidad de señal analógica (Portadora vs Ruido):", a: ["CNR", "BER", "Q-Factor", "SNR"], correct: 0 },
+        { q: "¿Qué estándar ITU-T define las características de la fibra monomodo estándar?", a: ["G.652", "G.655", "G.984", "802.11"], correct: 0 }, // Relacionado al medio
+        { q: "En una red HFC, ¿dónde termina la fibra óptica?", a: ["Nodo Óptico", "Televisor del usuario", "Poste de luz", "Cabecera"], correct: 0 },
+        { q: "La penalización de potencia por supresión de portadora busca mejorar la...", a: ["Linealidad", "Velocidad", "Latencia", "Seguridad"], correct: 0 },
+        { q: "¿Qué componente convierte la señal óptica SCM a eléctrica en el receptor?", a: ["Fotodiodo PIN", "Láser DFB", "EDFA", "Splitter"], correct: 0 },
+        { q: "El ruido RIN (Relative Intensity Noise) proviene principalmente de...", a: ["El Transmisor Láser", "La Fibra", "El Receptor", "El Ambiente"], correct: 0 },
+        { q: "¿Qué topología física usa típicamente la distribución SCM en HFC?", a: ["Árbol y Rama", "Anillo", "Malla", "Bus"], correct: 0 }
+    ];
+
+    // Mezclar opciones y preguntas
+    function shuffle(array) { return array.sort(() => Math.random() - 0.5); }
+    
+    let currentQIndex = 0;
+    let timer;
+    let timeLeft;
+    const colors = ['--wire-blue', '--wire-red', '--wire-green', '--wire-yellow'];
+
+    // Elementos DOM
+    const screenEl = document.getElementById('screen');
+    const qArea = document.getElementById('question-area');
+    const startMsg = document.getElementById('start-message');
+    const qText = document.getElementById('question-text');
+    const optsContainer = document.getElementById('options-container');
+    const countdownEl = document.getElementById('countdown');
+    const ledPower = document.getElementById('led-power');
+    const ledData = document.getElementById('led-data');
+    const ledError = document.getElementById('led-error');
+    const progBar = document.getElementById('progress-bar');
+    const progText = document.getElementById('progress-text');
+
+    function initGame() {
+        startMsg.style.display = 'none';
+        qArea.style.display = 'block';
+        ledPower.classList.add('led-safe'); // Encender sistema
+        
+        // Mezclar orden de preguntas
+        shuffle(questions);
+        currentQIndex = 0;
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        if (currentQIndex >= questions.length) {
+            winGame();
+            return;
+        }
+
+        // Reset Timer
+        clearInterval(timer);
+        timeLeft = TIME_PER_QUESTION;
+        updateTimerDisplay();
+        timer = setInterval(tick, 1000);
+        ledData.classList.add('led-active'); // Parpadeo de datos
+        ledError.classList.remove('led-active'); // Apagar error si estaba
+
+        // Cargar Datos
+        const q = questions[currentQIndex];
+        qText.innerHTML = `SEC: ${currentQIndex + 1}/20<br>${q.q}`;
+        
+        // Preparar opciones (La 0 es correcta en mi array, debo mezclar visualmente)
+        let indices = [0, 1, 2, 3];
+        shuffle(indices);
+
+        optsContainer.innerHTML = '';
+        indices.forEach((i, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'wire-btn';
+            // Asignar color aleatorio al cable
+            const colorVar = colors[idx % colors.length];
+            
+            // Crear grafico cable
+            const cable = document.createElement('div');
+            cable.className = 'cable-graphic';
+            cable.style.backgroundColor = `var(${colorVar})`;
+            
+            btn.appendChild(cable);
+            btn.innerHTML += `<span>${q.a[i]}</span>`; // Texto opción
+            
+            btn.onclick = () => checkAnswer(i === 0); // Si i es 0, es la correcta
+            optsContainer.appendChild(btn);
+        });
+
+        // Actualizar progreso
+        let pct = (currentQIndex / 20) * 100;
+        progBar.style.width = `${pct}%`;
+        progText.innerText = `${Math.round(pct)}%`;
+    }
+
+    function tick() {
+        timeLeft--;
+        updateTimerDisplay();
+        if (timeLeft <= 0) {
+            explode();
+        } else if (timeLeft <= 10) {
+            // Alerta roja últimos 10 seg
+            countdownEl.style.color = (timeLeft % 2 === 0) ? 'var(--danger)' : '#fff';
+        }
+    }
+
+    function updateTimerDisplay() {
+        const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+        const s = (timeLeft % 60).toString().padStart(2, '0');
+        countdownEl.innerText = `${m}:${s}`;
+    }
+
+    function checkAnswer(isCorrect) {
+        if (isCorrect) {
+            // Flash Verde
+            screenEl.classList.add('flash-green');
+            setTimeout(() => screenEl.classList.remove('flash-green'), 500);
+            
+            // Sonido visual (LED)
+            ledData.classList.remove('led-active');
+            
+            currentQIndex++;
+            loadQuestion();
+        } else {
+            // Flash Rojo
+            screenEl.classList.add('flash-red');
+            setTimeout(() => screenEl.classList.remove('flash-red'), 500);
+            
+            ledError.classList.add('led-active');
+            
+            // Penalización de tiempo masiva (o explosión directa)
+            // Opción: Restar 30 segundos o Explotar. 
+            // Para hacerlo más estricto: Explota.
+            explode(); 
+        }
+    }
+
+    function explode() {
+        clearInterval(timer);
+        document.getElementById('game-over').classList.add('active');
+    }
+
+    function winGame() {
+        clearInterval(timer);
+        progBar.style.width = '100%';
+        progText.innerText = '100%';
+        ledPower.classList.remove('led-safe');
+        ledPower.style.background = '#000'; // Apagar
+        document.getElementById('game-win').classList.add('active');
+    }
+
+</script>
+
+</body>
+</html>
